@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Stag Shot Tracker 🍻</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      height: 100%;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      min-height: 100svh;
+      min-height: 100dvh;
+      padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+      text-align: center;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .container {
+      max-width: 600px;
+      width: 100%;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: clamp(22px, 5.5vw, 28px);
+      line-height: 1.15;
+      margin: 8px 0 10px;
+      padding: 0 6px;
+    }
+
+    .stagPhoto {
+      width: clamp(110px, 28vw, 140px);
+      height: clamp(110px, 28vw, 140px);
+      border-radius: 9999px;
+      object-fit: cover;
+      display: block;
+      margin: 0 auto 14px;
+      border: 4px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .count {
+      margin: 20px 0;
+      font-weight: 800;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .countNumber {
+      font-size: clamp(48px, 12vw, 64px);
+      line-height: 1;
+    }
+
+    .countLabel {
+      font-size: clamp(16px, 4.8vw, 22px);
+      font-weight: 700;
+      opacity: 0.85;
+      letter-spacing: 0.5px;
+    }
+
+    button {
+      width: min(100%, 420px);
+      display: block;
+      margin: 0 auto;
+      padding: 18px 18px;
+      font-size: 20px;
+      border: none;
+      border-radius: 12px;
+      background: #22c55e;
+      color: black;
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .message {
+      margin-top: 15px;
+      font-size: 16px;
+      opacity: 0.85;
+      min-height: 20px;
+      padding: 0 6px;
+    }
+
+    .hint {
+      margin: 10px auto 0;
+      width: min(100%, 420px);
+      font-size: 14px;
+      line-height: 1.35;
+      opacity: 0.75;
+      padding: 0 6px;
+    }
+
+    @media (max-width: 420px) {
+      .container {
+        padding: 16px;
+      }
+
+      button {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <img
+    class="stagPhoto"
+    id="stagPhoto"
+    alt="The stag"
+    loading="lazy"
+    decoding="async"
+  />
+
+  <h1>🍻 Add to the Stags shot counter</h1>
+
+  <div class="count" aria-live="polite">
+    <span class="countNumber" id="countNumber">0</span>
+    <span class="countLabel" id="countLabel">shots</span>
+  </div>
+
+  <div id="actionArea">
+    <button disabled style="background:#334155; color:white; cursor:not-allowed;">LOADING…</button>
+  </div>
+
+  <div class="message" id="message"></div>
+</div>
+
+<script type="module">
+  import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm'
+
+  const supabase = createClient(
+    'https://ernckwrcckordjcrakju.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVybmNrd3JjY2tvcmRqY3Jha2p1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYzMzUwNzEsImV4cCI6MjA5MTkxMTA3MX0.sFJz2f7dMrZ0fWWFlaI_9g3VdYZMw_1hWALCoG5_3yo'
+  );
+
+  const messages = [
+    "Terrible decision. Respect.",
+    "He didn’t need that one.",
+    "You’ve made things worse 🍻",
+    "That’s on you.",
+    "Tomorrow just got harder."
+  ];
+
+  const stagPhotoEl = document.getElementById('stagPhoto');
+  const countNumberEl = document.getElementById('countNumber');
+  const countLabelEl = document.getElementById('countLabel');
+  const messageEl = document.getElementById('message');
+  const actionArea = document.getElementById('actionArea');
+
+  // Paste your Supabase Storage PUBLIC URL here.
+  // Example format:
+  // https://<project-ref>.supabase.co/storage/v1/object/public/<bucket>/<path-to-file>
+  const STAG_PHOTO_URL = 'https://ernckwrcckordjcrakju.supabase.co/storage/v1/object/public/photo/Screenshot%202026-04-16%20155055.png';
+
+  function setupStagPhoto() {
+    if (!stagPhotoEl) return;
+
+    if (!STAG_PHOTO_URL) {
+      stagPhotoEl.style.display = 'none';
+      return;
+    }
+
+    stagPhotoEl.src = STAG_PHOTO_URL;
+    stagPhotoEl.addEventListener('error', () => {
+      // Avoid showing a broken image icon if the URL/bucket permissions are wrong.
+      stagPhotoEl.style.display = 'none';
+    }, { once: true });
+  }
+
+  function setCount(n) {
+    const numeric = typeof n === 'number' ? n : Number(n);
+    const safeNumber = Number.isFinite(numeric) ? Math.max(0, Math.trunc(numeric)) : 0;
+    countNumberEl.innerText = String(safeNumber);
+    countLabelEl.innerText = safeNumber === 1 ? 'shot' : 'shots';
+  }
+
+  let isAdding = false;
+  let currentRound = null;
+
+  async function loadRound() {
+    // Server-controlled "night" / "session" value. When you clear the shots table,
+    // increment this number so everyone can add again.
+    const { data, error } = await supabase
+      .from('app_state')
+      .select('round')
+      .eq('id', 1)
+      .single();
+
+    if (error) {
+      console.error(error);
+      // Fallback so the app still works even if the table/policy isn't set up yet.
+      currentRound = 1;
+      return;
+    }
+
+    currentRound = data?.round ?? 1;
+  }
+
+  function hasAddedThisRound() {
+    if (currentRound === null) return false;
+    return localStorage.getItem('shot_added_round') === String(currentRound);
+  }
+
+  function markAddedThisRound() {
+    if (currentRound === null) return;
+    localStorage.setItem('shot_added_round', String(currentRound));
+  }
+
+  function setMessage(text) {
+    messageEl.innerText = text || "";
+  }
+
+  function showLocked() {
+    actionArea.innerHTML = `
+      <div style="font-size:18px; opacity:0.8;">
+        🍻 You’ve already added a shot.<br/>
+        That’s enough damage for one night.
+      </div>
+    `;
+  }
+
+  function showLoadingState() {
+    actionArea.innerHTML = `<button disabled style="background:#334155; color:white; cursor:not-allowed;">LOADING…</button>`;
+  }
+
+  function showAddButton() {
+    actionArea.innerHTML = `
+      <button onclick="addShot()">ADD A SHOT</button>
+      <div class="hint">Tap the button to give the Stag a shot. I'll periodically check the counter and get the next round in - let's make him suffer!</div>
+    `;
+  }
+
+  function showAddedState() {
+    actionArea.innerHTML = `
+      <button disabled style="background:#334155; color:white; cursor:not-allowed;">
+        SHOT ADDED
+      </button>
+    `;
+  }
+
+  async function loadCount() {
+    const { count } = await supabase
+      .from('shots')
+      .select('*', { count: 'exact', head: true });
+
+    setCount(count ?? 0);
+  }
+
+  function setupRealtime() {
+    // Cheapest "realtime": poll periodically (no Supabase Realtime/WebSocket usage)
+    const POLL_MS = 3000;
+    let timerId = null;
+
+    function start() {
+      if (timerId !== null) return;
+      timerId = window.setInterval(loadCount, POLL_MS);
+    }
+
+    function stop() {
+      if (timerId === null) return;
+      window.clearInterval(timerId);
+      timerId = null;
+    }
+
+    start();
+
+    // Catch up quickly when someone returns to the tab
+    window.addEventListener('focus', loadCount);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        loadCount();
+        start();
+      } else {
+        stop();
+      }
+    });
+  }
+
+  window.addShot = async function () {
+
+    if (isAdding) {
+      return;
+    }
+
+    if (currentRound === null) {
+      setMessage("Loading… try again in a moment.");
+      return;
+    }
+
+    // Only show the "already added" lock on page load/return (handled below),
+    // not immediately after adding.
+    if (hasAddedThisRound()) {
+      return;
+    }
+
+    isAdding = true;
+
+    // prevent double taps while the request is in-flight
+    const btn = actionArea.querySelector('button');
+    if (btn) {
+      btn.disabled = true;
+      btn.style.opacity = '0.8';
+      btn.style.cursor = 'not-allowed';
+    }
+
+    // Hide the hint as soon as the button is pressed
+    const hint = actionArea.querySelector('.hint');
+    if (hint) {
+      hint.remove();
+    }
+
+    const randomMsg = messages[Math.floor(Math.random() * messages.length)];
+
+    try {
+      const { error } = await supabase.from('shots').insert([{}]);
+      if (error) throw error;
+
+      markAddedThisRound();
+
+      // Update UI only after a successful insert
+      const nextCount = parseInt(countNumberEl.innerText || "0", 10) + 1;
+      setCount(nextCount);
+      setMessage("🍻 Shot added! " + randomMsg);
+      showAddedState();
+
+    } catch (err) {
+      console.error(err);
+      setMessage("⚠️ Shot could not be recorded. Please try again.");
+
+      // restore button state
+      showAddButton();
+
+    } finally {
+      isAdding = false;
+    }
+  };
+
+  (async function init() {
+    setupStagPhoto();
+
+    // Avoid briefly showing the add button before we know whether this device is locked.
+    showLoadingState();
+
+    await loadRound();
+
+    // Migration: keep existing one-shot lockouts working after switching to rounds
+    if (localStorage.getItem('shot_added') === 'true' && localStorage.getItem('shot_added_round') === null) {
+      markAddedThisRound();
+    }
+
+    await loadCount();
+    setupRealtime();
+
+    // ONLY place locked state is allowed on load
+    if (hasAddedThisRound()) {
+      showLocked();
+    } else {
+      showAddButton();
+    }
+  })();
+
+</script>
+
+</body>
+</html>
